@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>CAMPUS CONNECT- Event Management System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .auth-form-container {
+            max-width: 400px;
+            margin: 2rem auto;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+        .card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        }
+        textarea {
+            min-height: 100px;
+        }
+        .loader {
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .admin-only {
+            display: none;
+        }
+        .role-admin .admin-only {
+            display: block;
+        }
+        .role-admin .user-only {
+            display: none;
+        }
+        
+        .role-admin .admin-only,
+        .role-superadmin .admin-only {
+            display: block;
+        }
+        .role-superadmin .superadmin-only {
+            display: block;
+        }
+        .role-admin .user-only,
+        .role-superadmin .user-only {
+            display: none;
+        }
+    
+        /* Modal styling */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background-color: white;
+            padding: 2rem;
+            border-radius: 8px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+    </style>
+
+<style>
+html, body { height: 100%; }
+body::before{
+  content: "";
+  position: fixed;
+  inset: 0;
+  background-image: url('logo.jpeg');
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 400px;
+  opacity: 0.05;
+  pointer-events: none;
+  z-index: 0;
+}
+.container { position: relative; z-index: 1; }
+</style>
+
+</head>
+<body class="bg-gray-50">
+    <div class="container mx-auto px-4 py-8">
+        <!-- Header -->
+        <header class="flex justify-between items-center mb-8">
+            <h1 class="text-3xl font-bold text-indigo-700">CAMPUS CONNECT</h1>
+            <div id="auth-section" class="flex items-center space-x-4">
+                <!-- Will be populated by JS -->
+            </div>
+        </header>
+
+        <!-- Auth Type Selector -->
+        <div id="auth-type-selector" class="flex justify-center mb-8">
+            <div class="bg-white p-4 rounded-lg shadow-md">
+                <h2 class="text-xl font-semibold mb-4 text-center">Select Login Type</h2>
+                <div class="flex space-x-4">
+                    <button id="user-auth-btn" class="bg-indigo-600 text-white py-2 px-6 rounded-md hover:bg-indigo-700 transition">User Login</button>
+                    <button id="admin-auth-btn" class="bg-purple-600 text-white py-2 px-6 rounded-md hover:bg-purple-700 transition">Admin Login</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content - Shows auth or dashboard based on state -->
+        <main>
+            <!-- Auth Forms (login/register) -->
+            <div id="auth-forms" class="flex flex-col md:flex-row gap-8 hidden">
+                <!-- Login -->
+                <div id="login-form" class="auth-form-container bg-white p-6 rounded-lg">
+                    <h2 class="text-2xl font-semibold mb-4 text-center" id="login-title">Login</h2>
+                    <form id="login-form-element" class="space-y-4">
+                        <div id="admin-code-field" class="hidden">
+                            <label for="admin-code" class="block text-sm font-medium text-gray-700">Admin Code</label>
+                            <input type="password" id="admin-code" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                        </div>
+                        <div>
+                            <label for="login-email" class="block text-sm font-medium text-gray-700">Email</label>
+                            <input type="email" id="login-email" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                        </div>
+                        <div>
+                            <label for="login-password" class="block text-sm font-medium text-gray-700">Password</label>
+                            <input type="password" id="login-password" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                        </div>
+                        <button type="submit" class="w-full bg-indigo-600 text-white py-2 px-4 rounded-md hover:bg-indigo-700 transition">Login</button>
+                    </form>
+                    <p class="mt-4 text-center text-sm text-gray-600">
+                        Don't have an account? 
+                        <a href="#" id="show-register" class="text-indigo-600 hover:text-indigo-500">Register here</a>
+                    </p>
+                </div>
+
+                <!-- Register -->
+                <div id="register-form" class="auth-form-container bg-white p-6 rounded-lg hidden">
+                    <h2 class="text-2xl font-semibold mb-4 text-center">User Registration</h2>
+                    <form id="register-form-element" class="space-y-4">
+                        <!-- New fields: PIN, Name, College, Department, Section -->
+                        <div>
+                            <label for="register-pin" class="block text-sm font-medium text-gray-700">PIN (Roll Number)</label>
+                            <input type="text" id="register-pin" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                        </div>
+
+                        <div>
+                            <label for="register-name" class="block text-sm font-medium text-gray-700">Full Name</label>
+                            <input type="text" id="register-name" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                        </div>
+
+                        <div>
+                            <label for="register-college" class="block text-sm font-medium text-gray-700">College</label>
+                            <input type="text" id="register-college" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                        </div>
+
+                        <div>
+                            <label for="register-department" class="block text-sm font-medium text-gray-700">Department</label>
+                            <input type="text" id="register-department" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                        </div>
+
+                        <div>
+                            <label for="register-section" class="block text-sm font-medium text-gray-700">Section</label>
+                            <input type="text" id="register-section" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                        </div>
+
+                        <div>
+                            <label for="register-email" class="block text-sm font-medium text-gray-700">Email</label>
+                            <input type="email" id="register-email" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                        </div>
+                        <div>
+                            <label for="register-password" class="block text-sm font-medium text-gray-700">Password</label>
+                            <input type="password" id="register-password" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                        </div>
+                        <div>
+                            <label for="register-role" class="block text-sm font-medium text-gray-700">Account Type</label>
+                            <select id="register-role" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                                <option value="user">User</option>
+                                <option value="admin">Admin (requires admin code)</option>
+                                <option value="superadmin">Higher Authority Admin (requires special code)</option>
+                            </select>
+                        </div>
+                        <div id="admin-register-code" class="hidden">
+                            <label for="register-admin-code" class="block text-sm font-medium text-gray-700">Admin Registration Code</label>
+                            <input type="password" id="register-admin-code" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                        </div>
+                        <button type="submit" class="w-full bg-indigo-600 text-white py-2 px-4 rounded-md hover:bg-indigo-700 transition">Register</button>
+                    </form>
+                    <p class="mt-4 text-center text-sm text-gray-600">
+                        Already have an account? 
+                        <a href="#" id="show-login" class="text-indigo-600 hover:text-indigo-500">Login here</a>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Dashboard (shown after auth) -->
+            <div id="dashboard" class="hidden">
+                <!-- Tabs -->
+                <div class="border-b border-gray-200 mb-6">
+                    <nav class="flex space-x-8">
+                        <button class="tab-button py-4 px-1 border-b-2 font-medium text-sm active" data-tab="events">Events</button>
+                        <button class="tab-button py-4 px-1 border-b-2 font-medium text-sm user-only" data-tab="feedback">Feedback</button>
+                        <button class="tab-button py-4 px-1 border-b-2 font-medium text-sm user-only" data-tab="concerns">Concerns</button>
+                        <button class="tab-button py-4 px-1 border-b-2 font-medium text-sm admin-only" data-tab="admin-events">Manage Events</button>
+                        <button class="tab-button py-4 px-1 border-b-2 font-medium text-sm admin-only" data-tab="admin-concerns">Manage Concerns</button>
+                        <button class="tab-button py-4 px-1 border-b-2 font-medium text-sm admin-only" data-tab="admin-registrations">Registrations</button>
+                        <button class="tab-button py-4 px-1 border-b-2 font-medium text-sm" data-tab="profile">Profile</button>
+                        <button class="tab-button py-4 px-1 border-b-2 font-medium text-sm superadmin-only" data-tab="system-admins">Manage Admins</button>
+                    </nav>
+                </div>
+
+                <!-- Tab Contents -->
+                <div class="tab-content active" id="events-content">
+                    <div class="mb-6 flex justify-between items-center">
+                        <h2 class="text-xl font-semibold">Upcoming Events</h2>
+                        <button id="create-event-btn" class="bg-indigo-600 text-white py-2 px-4 rounded-md hover:bg-indigo-700 transition admin-only">Create Event</button>
+                    </div>
+
+                    <!-- Event Creation Modal -->
+                    <div id="event-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+                        <div class="bg-white p-6 rounded-lg max-w-md w-full">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="text-lg font-semibold">Create New Event</h3>
+                                <button id="close-modal" class="text-gray-500 hover:text-gray-700">&times;</button>
+                            </div>
+                            <form id="event-form" class="space-y-4">
+                                <div>
+                                    <label for="event-title" class="block text-sm font-medium text-gray-700">Event Title</label>
+                                    <input type="text" id="event-title" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                                </div>
+                                <div>
+                                    <label for="event-description" class="block text-sm font-medium text-gray-700">Description</label>
+                                    <textarea id="event-description" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border"></textarea>
+                                </div>
+                                <div>
+                                    <label for="event-date" class="block text-sm font-medium text-gray-700">Date & Time</label>
+                                    <input type="datetime-local" id="event-date" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                                </div>
+                                <div>
+                                    <label for="event-location" class="block text-sm font-medium text-gray-700">Location</label>
+                                    <input type="text" id="event-location" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                                </div>
+                                <div>
+                                    <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/b9077fdc-1562-4a9b-a7a5-a6e252ee1434.png" alt="An event setup with chairs and stage ready for attendees, placeholder for event image upload preview" id="event-image-preview" class="w-full rounded-md" style="display: none;">
+                                    <label for="event-image" class="block text-sm font-medium text-gray-700">Event Image</label>
+                                    <input type="file" id="event-image" accept="image/*" class="mt-1 block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
+                                </div>
+                                <button type="submit" class="w-full bg-indigo-600 text-white py-2 px-4 rounded-md hover:bg-indigo-700 transition">Create Event</button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Events List -->
+                    <div id="events-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <!-- Events will be loaded here -->
+                    </div>
+                </div>
+
+                <div class="tab-content user-only" id="feedback-content">
+                    <h2 class="text-xl font-semibold mb-6">Submit Feedback</h2>
+                    <form id="feedback-form" class="space-y-4 max-w-lg">
+                        <div>
+                            <label for="feedback-event" class="block text-sm font-medium text-gray-700">Event</label>
+                            <select id="feedback-event" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                                <option value="">Select an event</option>
+                                <!-- Will be populated by JS -->
+                            </select>
+                        </div>
+                        <div>
+                            <label for="feedback-rating" class="block text-sm font-medium text-gray-700">Rating</label>
+                            <div class="flex items-center mt-1">
+                                <div class="rating flex space-x-1">
+                                    <span class="star text-2xl" data-value="1">☆</span>
+                                    <span class="star text-2xl" data-value="2">☆</span>
+                                    <span class="star text-2xl" data-value="3">☆</span>
+                                    <span class="star text-2xl" data-value="4">☆</span>
+                                    <span class="star text-2xl" data-value="5">☆</span>
+                                </div>
+                                <input type="hidden" id="feedback-rating" value="0">
+                            </div>
+                        </div>
+                        <div>
+                            <label for="feedback-comment" class="block text-sm font-medium text-gray-700">Comments</label>
+                            <textarea id="feedback-comment" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border"></textarea>
+                        </div>
+                        <button type="submit" class="bg-indigo-600 text-white py-2 px-4 rounded-md hover:bg-indigo-700 transition">Submit Feedback</button>
+                    </form>
+                </div>
+
+                <div class="tab-content user-only" id="concerns-content">
+                    <h2 class="text-xl font-semibold mb-6">Report a Concern</h2>
+                    <form id="concern-form" class="space-y-4 max-w-lg">
+                        <div>
+                            <label for="concern-event" class="block text-sm font-medium text-gray-700">Event</label>
+                            <select id="concern-event" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                                <option value="">Select an event</option>
+                                <!-- Will be populated by JS -->
+                            </select>
+                        </div>
+                        <div>
+                            <label for="concern-type" class="block text-sm font-medium text-gray-700">Type of Concern</label>
+                            <select id="concern-type" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                                <option value="">Select type</option>
+                                <option value="technical">Technical Issue</option>
+                                <option value="scheduling">Scheduling Conflict</option>
+                                <option value="facility">Facility Problem</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="concern-description" class="block text-sm font-medium text-gray-700">Description</label>
+                            <textarea id="concern-description" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border"></textarea>
+                        </div>
+                        <button type="submit" class="bg-indigo-600 text-white py-2 px-4 rounded-md hover:bg-indigo-700 transition">Submit Concern</button>
+                    </form>
+                </div>
+
+                <div class="tab-content admin-only" id="admin-events-content">
+                    <h2 class="text-xl font-semibold mb-6">Manage Events</h2>
+                    <div id="admin-events-list" class="space-y-4">
+                        <!-- Admin events will be loaded here -->
+                    </div>
+                </div>
+
+                <div class="tab-content admin-only" id="admin-concerns-content">
+                    <h2 class="text-xl font-semibold mb-6">Manage Concerns</h2>
+                    <div id="admin-concerns-list" class="space-y-4">
+                        <!-- Admin concerns will be loaded here -->
+                    </div>
+                </div>
+
+                <div class="tab-content admin-only" id="admin-registrations-content">
+                    <h2 class="text-xl font-semibold mb-6">Event Registrations</h2>
+                    <div id="admin-registrations-list" class="space-y-4">
+                        <!-- Event registrations will be loaded here -->
+                    </div>
+                </div>
+
+                <div class="tab-content" id="profile-content">
+                    <h2 class="text-xl font-semibold mb-6">Your Profile</h2>
+                    <div class="bg-white p-6 rounded-lg shadow-md max-w-lg">
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">Name</label>
+                                <p id="profile-name" class="mt-1 text-gray-900">John Doe</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">Email</label>
+                                <p id="profile-email" class="mt-1 text-gray-900">john.doe@example.com</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">PIN/Roll Number</label>
+                                <p id="profile-pin" class="mt-1 text-gray-900">123456</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">College</label>
+                                <p id="profile-college" class="mt-1 text-gray-900">ABC University</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">Department</label>
+                                <p id="profile-department" class="mt-1 text-gray-900">Computer Science</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">Section</label>
+                                <p id="profile-section" class="mt-1 text-gray-900">A</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">Role</label>
+                                <p id="profile-role" class="mt-1 text-gray-900">User</p>
+                            </div>
+                        </div>
+                        <button id="edit-profile-btn" class="mt-6 bg-indigo-600 text-white py-2 px-4 rounded-md hover:bg-indigo-700 transition">Edit Profile</button>
+                    </div>
+                </div>
+
+                <div class="tab-content superadmin-only" id="system-admins-content">
+                    <h2 class="text-xl font-semibold mb-6">Manage System Administrators</h2>
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <div class="mb-6">
+                            <h3 class="text-lg font-semibold mb-4">Add New Admin</h3>
+                            <form id="add-admin-form" class="space-y-4 max-w-lg">
+                                <div>
+                                    <label for="admin-email" class="block text-sm font-medium text-gray-700">Email</label>
+                                    <input type="email" id="admin-email" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                                </div>
+                                <div>
+                                    <label for="admin-role" class="block text-sm font-medium text-gray-700">Admin Role</label>
+                                    <select id="admin-role" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                                        <option value="admin">Regular Admin</option>
+                                        <option value="superadmin">Super Admin</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="admin-code-input" class="block text-sm font-medium text-gray-700">Admin Code</label>
+                                    <input type="password" id="admin-code-input" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                                </div>
+                                <button type="submit" class="bg-indigo-600 text-white py-2 px-4 rounded-md hover:bg-indigo-700 transition">Add Admin</button>
+                            </form>
+                        </div>
+
+                        <div>
+                            <h3 class="text-lg font-semibold mb-4">Current Administrators</h3>
+                            <div id="admin-list" class="space-y-4">
+                                <!-- Admin list will be populated here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Constants
+        const SUPERADMIN_CODE = "superadmin123";
+        const ADMIN_CODE = "admin123";
+        
+        // State management
+        let currentUser = null;
+        let events = [];
+        let feedback = [];
+        let concerns = [];
+        let users = [];
+        let admins = [];
+
+        // DOM Elements
+        const authTypeSelector = document.getElementById('auth-type-selector');
+        const authForms = document.getElementById('auth-forms');
+        const dashboard = document.getElementById('dashboard');
+        const loginForm = document.getElementById('login-form');
+        const registerForm = document.getElementById('register-form');
+        const adminCodeField = document.getElementById('admin-code-field');
+        const adminRegisterCode = document.getElementById('admin-register-code');
+        const registerRoleSelect = document.getElementById('register-role');
+        const authSection = document.getElementById('auth-section');
+        const tabButtons = document.querySelectorAll('.tab-button');
+        const tabContents = document.querySelectorAll('.tab-content');
+        const createEventBtn = document.getElementById('create-event-btn');
+        const eventModal = document.getElementById('event-modal');
+        const closeModal = document.getElementById('close-modal');
+        const eventForm = document.getElementById('event-form');
+        const eventsList = document.getElementById('events-list');
+        const adminEventsList = document.getElementById('admin-events-list');
+        const adminConcernsList = document.getElementById('admin-concerns-list');
+        const adminRegistrationsList = document.getElementById('admin-registrations-list');
+        const feedbackForm = document.getElementById('feedback-form');
+        const concernForm = document.getElementById('concern-form');
+        const addAdminForm = document.getElementById('add-admin-form');
+        const adminList = document.getElementById('admin-list');
+        const userAuthBtn = document.getElementById('user-auth-btn');
+        const adminAuthBtn = document.getElementById('admin-auth-btn');
+        const loginTitle = document.getElementById('login-title');
+
+        // Initialize the application
+        function init() {
+            loadDataFromStorage();
+            setupEventListeners();
+            checkAuthState();
+        }
+
+        // Load data from localStorage
+        function loadDataFromStorage() {
+            const storedEvents = localStorage.getItem('events');
+            const storedFeedback = localStorage.getItem('feedback');
+            const storedConcerns = localStorage.getItem('concerns');
+            const storedUsers = localStorage.getItem('users');
+            const storedAdmins = localStorage.getItem('admins');
+            const storedCurrentUser = localStorage.getItem('currentUser');
+
+            if (storedEvents) events = JSON.parse(storedEvents);
+            if (storedFeedback) feedback = JSON.parse(storedFeedback);
+            if (storedConcerns) concerns = JSON.parse(storedConcerns);
+            if (storedUsers) users = JSON.parse(storedUsers);
+            if (storedAdmins) admins = JSON.parse(storedAdmins);
+            if (storedCurrentUser) currentUser = JSON.parse(storedCurrentUser);
+            
+            // If no users exist, create a default superadmin
+            if (users.length === 0) {
+                const defaultSuperadmin = {
+                    id: generateId(),
+                    pin: 'superadmin',
+                    name: 'System Superadmin',
+                    email: 'superadmin@example.com',
+                    college: 'System',
+                    department: 'Administration',
+                    section: 'A',
+                    password: 'admin123',
+                    role: 'superadmin'
+                };
+                users.push(defaultSuperadmin);
+                saveDataToStorage();
+            }
+        }
+
+        // Save data to localStorage
+        function saveDataToStorage() {
+            localStorage.setItem('events', JSON.stringify(events));
+            localStorage.setItem('feedback', JSON.stringify(feedback));
+            localStorage.setItem('concerns', JSON.stringify(concerns));
+            localStorage.setItem('users', JSON.stringify(users));
+            localStorage.setItem('admins', JSON.stringify(admins));
+            localStorage.setItem('currentUser', JSON.stringify(currentUser));
+        }
+
+        // Setup event listeners
+        function setupEventListeners() {
+            // Auth type selection
+            userAuthBtn.addEventListener('click', () => showAuthForms('user'));
+            adminAuthBtn.addEventListener('click', () => showAuthForms('admin'));
+
+            // Show/hide register form
+            document.getElementById('show-register').addEventListener('click', (e) => {
+                e.preventDefault();
+                loginForm.classList.add('hidden');
+                registerForm.classList.remove('hidden');
+            });
+
+            document.getElementById('show-login').addEventListener('click', (e) => {
+                e.preventDefault();
+                registerForm.classList.add('hidden');
+                loginForm.classList.remove('hidden');
+            });
+
+            // Register role change
+            registerRoleSelect.addEventListener('change', (e) => {
+                if (e.target.value === 'admin' || e.target.value === 'superadmin') {
+                    adminRegisterCode.classList.remove('hidden');
+                } else {
+                    adminRegisterCode.classList.add('hidden');
+                }
+            });
+
+            // Form submissions
+            document.getElementById('login-form-element').addEventListener('submit', handleLogin);
+            document.getElementById('register-form-element').addEventListener('submit', handleRegister);
+            eventForm.addEventListener('submit', handleCreateEvent);
+            feedbackForm.addEventListener('submit', handleFeedbackSubmit);
+            concernForm.addEventListener('submit', handleConcernSubmit);
+            addAdminForm.addEventListener('submit', handleAddAdmin);
+
+            // Modal
+            createEventBtn.addEventListener('click', () => eventModal.classList.remove('hidden'));
+            closeModal.addEventListener('click', () => eventModal.classList.add('hidden'));
+
+            // Tab switching
+            tabButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const tabId = button.getAttribute('data-tab');
+                    switchTab(tabId);
+                });
+            });
+
+            // Rating stars
+            setupRatingStars();
+        }
+
+        // Show appropriate auth forms based on type
+        function showAuthForms(type) {
+            authTypeSelector.classList.add('hidden');
+            authForms.classList.remove('hidden');
+            
+            if (type === 'admin') {
+                adminCodeField.classList.remove('hidden');
+                loginTitle.textContent = 'Admin Login';
+            } else {
+                adminCodeField.classList.add('hidden');
+                loginTitle.textContent = 'User Login';
+            }
+        }
+
+        // Handle login
+        function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+            const adminCode = document.getElementById('admin-code').value;
+
+            // Check if logging in as admin
+            const isAdminLogin = !adminCodeField.classList.contains('hidden');
+            
+            const user = users.find(u => u.email === email && u.password === password);
+            
+            if (!user) {
+                alert('Invalid email or password');
+                return;
+            }
+
+            // If admin login, verify admin code and role
+            if (isAdminLogin) {
+                if (user.role !== 'admin' && user.role !== 'superadmin') {
+                    alert('You are not authorized as an admin');
+                    return;
+                }
+                
+                // Check admin code
+                if (user.role === 'admin' && adminCode !== ADMIN_CODE) {
+                    alert('Invalid admin code');
+                    return;
+                }
+                
+                if (user.role === 'superadmin' && adminCode !== SUPERADMIN_CODE) {
+                    alert('Invalid superadmin code');
+                    return;
+                }
+            } else {
+                // For user login, make sure they're not trying to access admin area
+                if (user.role === 'admin' || user.role === 'superadmin') {
+                    alert('Please use the admin login to access admin features');
+                    return;
+                }
+            }
+
+            currentUser = user;
+            saveDataToStorage();
+            checkAuthState();
+            renderDashboard();
+        }
+
+        // Handle registration
+        function handleRegister(e) {
+            e.preventDefault();
+            const pin = document.getElementById('register-pin').value;
+            const name = document.getElementById('register-name').value;
+            const college = document.getElementById('register-college').value;
+            const department = document.getElementById('register-department').value;
+            const section = document.getElementById('register-section').value;
+            const email = document.getElementById('register-email').value;
+            const password = document.getElementById('register-password').value;
+            const role = document.getElementById('register-role').value;
+            const adminCode = document.getElementById('register-admin-code').value;
+
+            // Check if email already exists
+            if (users.some(u => u.email === email)) {
+                alert('Email already registered');
+                return;
+            }
+
+            // Check if PIN already exists
+            if (users.some(u => u.pin === pin)) {
+                alert('PIN/Roll Number already registered');
+                return;
+            }
+
+            // Validate admin registration
+            if (role === 'admin') {
+                if (adminCode !== ADMIN_CODE) {
+                    alert('Invalid admin registration code');
+                    return;
+                }
+            } else if (role === 'superadmin') {
+                if (adminCode !== SUPERADMIN_CODE) {
+                    alert('Invalid superadmin registration code');
+                    return;
+                }
+            }
+
+            const newUser = {
+                id: generateId(),
+                pin,
+                name,
+                college,
+                department,
+                section,
+                email,
+                password,
+                role
+            };
+
+            users.push(newUser);
+            saveDataToStorage();
+
+            alert('Registration successful! Please login.');
+            registerForm.classList.add('hidden');
+            loginForm.classList.remove('hidden');
+            
+            // Clear form
+            document.getElementById('register-form-element').reset();
+        }
+
+        // Handle event creation
+        function handleCreateEvent(e) {
+            e.preventDefault();
+            const title = document.getElementById('event-title').value;
+            const description = document.getElementById('event-description').value;
+            const date = document.getElementById('event-date').value;
+            const location = document.getElementById('event-location').value;
+            const imageInput = document.getElementById('event-image');
+            
+            let imageUrl = 'https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/b9077fdc-1562-4a9b-a7a5-a6e252ee1434.png';
+            
+            // In a real app, you would upload the image to a server
+            // For this demo, we'll just use a placeholder
+            if (imageInput.files && imageInput.files[0]) {
+                // Simulate file upload - in a real app, you would use a file upload service
+                alert('Image upload simulated. Using placeholder in demo.');
+            }
+
+            const newEvent = {
+                id: generateId(),
+                title,
+                description,
+                date,
+                location,
+                image: imageUrl,
+                createdBy: currentUser.id,
+                registrations: [],
+                createdAt: new Date().toISOString()
+            };
+
+            events.push(newEvent);
+            saveDataToStorage();
+            
+            alert('Event created successfully!');
+            eventModal.classList.add('hidden');
+            eventForm.reset();
+            
+            renderEvents();
+            renderAdminEvents();
+        }
+
+        // Handle feedback submission
+        function handleFeedbackSubmit(e) {
+            e.preventDefault();
+            const eventId = document.getElementById('feedback-event').value;
+            const rating = document.getElementById('feedback-rating').value;
+            const comment = document.getElementById('feedback-comment').value;
+
+            if (!eventId || rating === '0') {
+                alert('Please select an event and provide a rating');
+                return;
+            }
+
+            const newFeedback = {
+                id: generateId(),
+                userId: currentUser.id,
+                eventId,
+                rating: parseInt(rating),
+                comment,
+                createdAt: new Date().toISOString()
+            };
+
+            feedback.push(newFeedback);
+            saveDataToStorage();
+            
+            alert('Thank you for your feedback!');
+            feedbackForm.reset();
+            
+            // Reset stars
+            document.querySelectorAll('.star').forEach(star => {
+                star.textContent = '☆';
+            });
+            document.getElementById('feedback-rating').value = '0';
+        }
+
+        // Handle concern submission
+        function handleConcernSubmit(e) {
+            e.preventDefault();
+            const eventId = document.getElementById('concern-event').value;
+            const type = document.getElementById('concern-type').value;
+            const description = document.getElementById('concern-description').value;
+
+            if (!eventId || !type || !description) {
+                alert('Please fill all fields');
+                return;
+            }
+
+            const newConcern = {
+                id: generateId(),
+                userId: currentUser.id,
+                eventId,
+                type,
+                description,
+                status: 'open',
+                createdAt: new Date().toISOString()
+            };
+
+            concerns.push(newConcern);
+            saveDataToStorage();
+            
+            alert('Concern submitted successfully!');
+            concernForm.reset();
+        }
+
+        // Handle adding new admin
+        function handleAddAdmin(e) {
+            e.preventDefault();
+            if (currentUser.role !== 'superadmin') {
+                alert('Only superadmins can add new administrators');
+                return;
+            }
+
+            const email = document.getElementById('admin-email').value;
+            const role = document.getElementById('admin-role').value;
+            const code = document.getElementById('admin-code-input').value;
+
+            if (code !== SUPERADMIN_CODE) {
+                alert('Invalid superadmin code');
+                return;
+            }
+
+            const user = users.find(u => u.email === email);
+            if (!user) {
+                alert('User not found with that email');
+                return;
+            }
+
+            if (user.role === 'admin' || user.role === 'superadmin') {
+                alert('User is already an administrator');
+                return;
+            }
+
+            user.role = role;
+            saveDataToStorage();
+            
+            alert(`${user.name} has been promoted to ${role}`);
+            addAdminForm.reset();
+            renderAdminList();
+        }
+
+        // Setup rating stars
+        function setupRatingStars() {
+            const stars = document.querySelectorAll('.star');
+            stars.forEach(star => {
+                star.addEventListener('click', () => {
+                    const value = parseInt(star.getAttribute('data-value'));
+                    const ratingInput = document.getElementById('feedback-rating');
+                    ratingInput.value = value;
+                    
+                    stars.forEach(s => {
+                        const sValue = parseInt(s.getAttribute('data-value'));
+                        s.textContent = sValue <= value ? '★' : '☆';
+                    });
+                });
+            });
+        }
+
+        // Switch tabs
+        function switchTab(tabId) {
+            // Hide all tab contents
+            tabContents.forEach(content => {
+                content.classList.remove('active');
+            });
+            
+            // Show selected tab content
+            document.getElementById(`${tabId}-content`).classList.add('active');
+            
+            // Update active tab button
+            tabButtons.forEach(button => {
+                button.classList.remove('active');
+                if (button.getAttribute('data-tab') === tabId) {
+                    button.classList.add('active');
+                }
+            });
+        }
+
+        // Check authentication state
+        function checkAuthState() {
+            if (currentUser) {
+                authTypeSelector.classList.add('hidden');
+                authForms.classList.add('hidden');
+                dashboard.classList.remove('hidden');
+                updateAuthSection();
+                applyRoleBasedUI();
+            } else {
+                authTypeSelector.classList.remove('hidden');
+                authForms.classList.add('hidden');
+                dashboard.classList.add('hidden');
+                authSection.innerHTML = '';
+            }
+        }
+
+        // Update auth section in header
+        function updateAuthSection() {
+            if (currentUser) {
+                authSection.innerHTML = `
+                    <span class="text-sm">Welcome, ${currentUser.name}</span>
+                    <button id="logout-btn" class="bg-gray-200 text-gray-800 py-1 px-3 rounded-md text-sm hover:bg-gray-300 transition">Logout</button>
+                `;
+                document.getElementById('logout-btn').addEventListener('click', logout);
+            } else {
+                authSection.innerHTML = '';
+            }
+        }
+
+        // Apply role-based UI restrictions
+        function applyRoleBasedUI() {
+            const body = document.body;
+            
+            // Remove all role classes first
+            body.classList.remove('role-user', 'role-admin', 'role-superadmin');
+            
+            // Add the appropriate role class
+            body.classList.add(`role-${currentUser.role}`);
+            
+            // Additional restrictions for normal admins
+            if (currentUser.role === 'admin') {
+                // Remove close and delete functionality for events
+                document.querySelectorAll('.close-event-btn, .delete-event-btn').forEach(btn => {
+                    btn.style.display = 'none';
+                });
+            }
+        }
+
+        // Logout
+        function logout() {
+            currentUser = null;
+            saveDataToStorage();
+            checkAuthState();
+        }
+
+        // Render dashboard based on user role
+        function renderDashboard() {
+            renderEvents();
+            renderAdminEvents();
+            renderAdminConcerns();
+            renderAdminRegistrations();
+            renderProfile();
+            renderAdminList();
+            populateEventDropdowns();
+        }
+
+        // Render events list
+        function renderEvents() {
+            eventsList.innerHTML = '';
+            
+            const now = new Date();
+            const upcomingEvents = events
+                .filter(event => new Date(event.date) > now)
+                .sort((a, b) => new Date(a.date) - new Date(b.date));
+            
+            if (upcomingEvents.length === 0) {
+                eventsList.innerHTML = '<p class="text-center text-gray-500 py-8">No upcoming events</p>';
+                return;
+            }
+            
+            upcomingEvents.forEach(event => {
+                const eventDate = new Date(event.date);
+                const isRegistered = event.registrations && event.registrations.includes(currentUser.id);
+                
+                const eventCard = document.createElement('div');
+                eventCard.className = 'card bg-white rounded-lg shadow-md overflow-hidden';
+                eventCard.innerHTML = `
+                    <img src="${event.image}" alt="${event.title}" class="w-full h-48 object-cover">
+                    <div class="p-4">
+                        <h3 class="font-semibold text-lg mb-2">${event.title}</h3>
+                        <p class="text-gray-600 mb-4">${event.description}</p>
+                        <div class="flex justify-between items-center mb-4">
+                            <div>
+                                <p class="text-sm text-gray-500">${formatDate(eventDate)}</p>
+                                <p class="text-sm text-gray-500">${event.location}</p>
+                            </div>
+                            ${isRegistered ? 
+                                '<span class="bg-green-100 text-green-800 text-xs px-2 py-1 rounded">Registered</span>' : 
+                                `<button class="register-btn bg-indigo-600 text-white text-xs px-3 py-1 rounded hover:bg-indigo-700" data-event-id="${event.id}">Register</button>`
+                            }
+                        </div>
+                    </div>
+                `;
+                
+                eventsList.appendChild(eventCard);
+            });
+            
+            // Add event listeners to register buttons
+            document.querySelectorAll('.register-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const eventId = e.target.getAttribute('data-event-id');
+                    registerForEvent(eventId);
+                });
+            });
+        }
+
+        // Render admin events list
+        function renderAdminEvents() {
+            if (currentUser.role !== 'admin' && currentUser.role !== 'superadmin') return;
+            
+            adminEventsList.innerHTML = '';
+            
+            const now = new Date();
+            const allEvents = [...events].sort((a, b) => new Date(a.date) - new Date(b.date));
+            
+            if (allEvents.length === 0) {
+                adminEventsList.innerHTML = '<p class="text-center text-gray-500 py-8">No events created yet</p>';
+                return;
+            }
+            
+            allEvents.forEach(event => {
+                const eventDate = new Date(event.date);
+                const isPastEvent = eventDate < now;
+                const registrationsCount = event.registrations ? event.registrations.length : 0;
+                const createdByUser = users.find(u => u.id === event.createdBy);
+                
+                const eventItem = document.createElement('div');
+                eventItem.className = `bg-white rounded-lg shadow-md p-4 ${isPastEvent ? 'opacity-75' : ''}`;
+                eventItem.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div class="flex-1">
+                            <h3 class="font-semibold text-lg">${event.title}</h3>
+                            <p class="text-gray-600">${formatDate(eventDate)} - ${event.location}</p>
+                            <p class="text-sm text-gray-500 mt-1">Created by: ${createdByUser ? createdByUser.name : 'Unknown'}</p>
+                            <p class="text-sm text-gray-500">Registrations: ${registrationsCount}</p>
+                            <p class="text-sm ${isPastEvent ? 'text-red-500' : 'text-green-500'}">${isPastEvent ? 'Past Event' : 'Upcoming Event'}</p>
+                        </div>
+                        <div class="flex space-x-2">
+                            ${!isPastEvent ? `
+                                <button class="close-event-btn bg-yellow-500 text-white text-xs px-2 py-1 rounded hover:bg-yellow-600" data-event-id="${event.id}">Close</button>
+                            ` : ''}
+                            ${currentUser.role === 'superadmin' ? `
+                                <button class="delete-event-btn bg-red-500 text-white text-xs px-2 py-1 rounded hover:bg-red-600" data-event-id="${event.id}">Delete</button>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+                
+                adminEventsList.appendChild(eventItem);
+            });
+            
+            // Add event listeners to action buttons
+            document.querySelectorAll('.close-event-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const eventId = e.target.getAttribute('data-event-id');
+                    closeEvent(eventId);
+                });
+            });
+            
+            document.querySelectorAll('.delete-event-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const eventId = e.target.getAttribute('data-event-id');
+                    deleteEvent(eventId);
+                });
+            });
+        }
+
+        // Render admin concerns list
+        function renderAdminConcerns() {
+            if (currentUser.role !== 'admin' && currentUser.role !== 'superadmin') return;
+            
+            adminConcernsList.innerHTML = '';
+            
+            const openConcerns = concerns.filter(concern => concern.status === 'open');
+            const resolvedConcerns = concerns.filter(concern => concern.status === 'resolved');
+            
+            if (openConcerns.length === 0 && resolvedConcerns.length === 0) {
+                adminConcernsList.innerHTML = '<p class="text-center text-gray-500 py-8">No concerns reported yet</p>';
+                return;
+            }
+            
+            if (openConcerns.length > 0) {
+                const openHeader = document.createElement('h3');
+                openHeader.className = 'font-semibold text-lg mt-6 mb-3 text-red-600';
+                openHeader.textContent = 'Open Concerns';
+                adminConcernsList.appendChild(openHeader);
+                
+                openConcerns.forEach(concern => {
+                    const event = events.find(e => e.id === concern.eventId);
+                    const user = users.find(u => u.id === concern.userId);
+                    
+                    const concernItem = document.createElement('div');
+                    concernItem.className = 'bg-white rounded-lg shadow-md p-4 mb-3';
+                    concernItem.innerHTML = `
+                        <div class="flex justify-between items-start">
+                            <div class="flex-1">
+                                <h4 class="font-medium">${event ? event.title : 'Unknown Event'}</h4>
+                                <p class="text-sm text-gray-500">From: ${user ? user.name : 'Unknown User'}</p>
+                                <p class="text-sm text-gray-500">Type: ${concern.type}</p>
+                                <p class="mt-2">${concern.description}</p>
+                                <p class="text-xs text-gray-400 mt-2">Reported on: ${formatDate(new Date(concern.createdAt))}</p>
+                            </div>
+                            <div>
+                                <button class="resolve-concern-btn bg-green-500 text-white text-xs px-2 py-1 rounded hover:bg-green-600" data-concern-id="${concern.id}">Resolve</button>
+                            </div>
+                        </div>
+                    `;
+                    
+                    adminConcernsList.appendChild(concernItem);
+                });
+            }
+            
+            if (resolvedConcerns.length > 0) {
+                const resolvedHeader = document.createElement('h3');
+                resolvedHeader.className = 'font-semibold text-lg mt-6 mb-3 text-green-600';
+                resolvedHeader.textContent = 'Resolved Concerns';
+                adminConcernsList.appendChild(resolvedHeader);
+                
+                resolvedConcerns.forEach(concern => {
+                    const event = events.find(e => e.id === concern.eventId);
+                    const user = users.find(u => u.id === concern.userId);
+                    
+                    const concernItem = document.createElement('div');
+                    concernItem.className = 'bg-white rounded-lg shadow-md p-4 mb-3 opacity-75';
+                    concernItem.innerHTML = `
+                        <div>
+                            <h4 class="font-medium">${event ? event.title : 'Unknown Event'}</h4>
+                            <p class="text-sm text-gray-500">From: ${user ? user.name : 'Unknown User'}</p>
+                            <p class="text-sm text-gray-500">Type: ${concern.type}</p>
+                            <p class="mt-2">${concern.description}</p>
+                            <p class="text-xs text-gray-400 mt-2">Reported on: ${formatDate(new Date(concern.createdAt))}</p>
+                        </div>
+                    `;
+                    
+                    adminConcernsList.appendChild(concernItem);
+                });
+            }
+            
+            // Add event listeners to resolve buttons
+            document.querySelectorAll('.resolve-concern-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const concernId = e.target.getAttribute('data-concern-id');
+                    resolveConcern(concernId);
+                });
+            });
+        }
+
+        // Render admin registrations list
+        function renderAdminRegistrations() {
+            if (currentUser.role !== 'admin' && currentUser.role !== 'superadmin') return;
+            
+            adminRegistrationsList.innerHTML = '';
+            
+            const now = new Date();
+            const upcomingEvents = events
+                .filter(event => new Date(event.date) > now)
+                .sort((a, b) => new Date(a.date) - new Date(b.date));
+            
+            if (upcomingEvents.length === 0) {
+                adminRegistrationsList.innerHTML = '<p class="text-center text-gray-500 py-8">No upcoming events with registrations</p>';
+                return;
+            }
+            
+            upcomingEvents.forEach(event => {
+                const registrationsCount = event.registrations ? event.registrations.length : 0;
+                
+                if (registrationsCount === 0) return;
+                
+                const eventItem = document.createElement('div');
+                eventItem.className = 'bg-white rounded-lg shadow-md p-4 mb-4';
+                eventItem.innerHTML = `
+                    <h3 class="font-semibold text-lg mb-2">${event.title}</h3>
+                    <p class="text-gray-600 mb-3">${formatDate(new Date(event.date))} - ${event.location}</p>
+                    <p class="text-sm text-gray-500 mb-2">Total Registrations: ${registrationsCount}</p>
+                    <div class="border-t pt-2">
+                        <h4 class="font-medium mb-2">Registered Users:</h4>
+                        <ul class="space-y-1">
+                `;
+                
+                event.registrations.forEach(userId => {
+                    const user = users.find(u => u.id === userId);
+                    if (user) {
+                        const li = document.createElement('li');
+                        li.className = 'text-sm';
+                        li.textContent = `${user.name} (${user.email}) - ${user.college}, ${user.department}`;
+                        eventItem.querySelector('ul').appendChild(li);
+                    }
+                });
+                
+                eventItem.innerHTML += `</ul></div>`;
+                adminRegistrationsList.appendChild(eventItem);
+            });
+            
+            if (adminRegistrationsList.children.length === 0) {
+                adminRegistrationsList.innerHTML = '<p class="text-center text-gray-500 py-8">No registrations for upcoming events</p>';
+            }
+        }
+
+        // Render user profile
+        function renderProfile() {
+            if (!currentUser) return;
+            
+            document.getElementById('profile-name').textContent = currentUser.name;
+            document.getElementById('profile-email').textContent = currentUser.email;
+            document.getElementById('profile-pin').textContent = currentUser.pin;
+            document.getElementById('profile-college').textContent = currentUser.college;
+            document.getElementById('profile-department').textContent = currentUser.department;
+            document.getElementById('profile-section').textContent = currentUser.section;
+            document.getElementById('profile-role').textContent = currentUser.role.charAt(0).toUpperCase() + currentUser.role.slice(1);
+        }
+
+        // Render admin list (for superadmin)
+        function renderAdminList() {
+            if (currentUser.role !== 'superadmin') return;
+            
+            adminList.innerHTML = '';
+            
+            const systemAdmins = users.filter(user => user.role === 'admin' || user.role === 'superadmin');
+            
+            if (systemAdmins.length === 0) {
+                adminList.innerHTML = '<p class="text-center text-gray-500 py-8">No administrators found</p>';
+                return;
+            }
+            
+            systemAdmins.forEach(admin => {
+                const adminItem = document.createElement('div');
+                adminItem.className = 'bg-white rounded-lg shadow-md p-4 mb-3';
+                adminItem.innerHTML = `
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <h4 class="font-medium">${admin.name}</h4>
+                            <p class="text-sm text-gray-500">${admin.email}</p>
+                            <p class="text-sm ${admin.role === 'superadmin' ? 'text-purple-600' : 'text-blue-600'}">${admin.role.charAt(0).toUpperCase() + admin.role.slice(1)}</p>
+                        </div>
+                        ${admin.id !== currentUser.id ? `
+                            <button class="remove-admin-btn bg-red-500 text-white text-xs px-2 py-1 rounded hover:bg-red-600" data-user-id="${admin.id}">Remove Admin</button>
+                        ` : '<span class="text-xs text-gray-400">Current User</span>'}
+                    </div>
+                `;
+                
+                adminList.appendChild(adminItem);
+            });
+            
+            // Add event listeners to remove admin buttons
+            document.querySelectorAll('.remove-admin-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const userId = e.target.getAttribute('data-user-id');
+                    removeAdmin(userId);
+                });
+            });
+        }
+
+        // Populate event dropdowns for feedback and concerns
+        function populateEventDropdowns() {
+            const feedbackEventSelect = document.getElementById('feedback-event');
+            const concernEventSelect = document.getElementById('concern-event');
+            
+            // Clear existing options except the first one
+            while (feedbackEventSelect.options.length > 1) {
+                feedbackEventSelect.remove(1);
+            }
+            while (concernEventSelect.options.length > 1) {
+                concernEventSelect.remove(1);
+            }
+            
+            const now = new Date();
+            const pastEvents = events
+                .filter(event => new Date(event.date) < now)
+                .sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            pastEvents.forEach(event => {
+                const option = document.createElement('option');
+                option.value = event.id;
+                option.textContent = event.title;
+                
+                feedbackEventSelect.appendChild(option.cloneNode(true));
+                concernEventSelect.appendChild(option.cloneNode(true));
+            });
+        }
+
+        // Register for an event
+        function registerForEvent(eventId) {
+            const event = events.find(e => e.id === eventId);
+            if (!event) return;
+            
+            if (!event.registrations) {
+                event.registrations = [];
+            }
+            
+            if (event.registrations.includes(currentUser.id)) {
+                alert('You are already registered for this event');
+                return;
+            }
+            
+            event.registrations.push(currentUser.id);
+            saveDataToStorage();
+            
+            alert('Successfully registered for the event!');
+            renderEvents();
+            renderAdminRegistrations();
+        }
+
+        // Close an event (prevent further registrations)
+        function closeEvent(eventId) {
+            const event = events.find(e => e.id === eventId);
+            if (!event) return;
+            
+            // In a real app, you would mark the event as closed
+            // For this demo, we'll just remove it from the events list
+            events = events.filter(e => e.id !== eventId);
+            saveDataToStorage();
+            
+            alert('Event has been closed and removed');
+            renderEvents();
+            renderAdminEvents();
+        }
+
+        // Delete an event (superadmin only)
+        function deleteEvent(eventId) {
+            if (currentUser.role !== 'superadmin') {
+                alert('Only superadmins can delete events');
+                return;
+            }
+            
+            events = events.filter(e => e.id !== eventId);
+            saveDataToStorage();
+            
+            alert('Event has been deleted');
+            renderEvents();
+            renderAdminEvents();
+        }
+
+        // Resolve a concern
+        function resolveConcern(concernId) {
+            const concern = concerns.find(c => c.id === concernId);
+            if (!concern) return;
+            
+            concern.status = 'resolved';
+            saveDataToStorage();
+            
+            alert('Concern marked as resolved');
+            renderAdminConcerns();
+        }
+
+        // Remove admin privileges
+        function removeAdmin(userId) {
+            if (currentUser.role !== 'superadmin') {
+                alert('Only superadmins can remove admin privileges');
+                return;
+            }
+            
+            const user = users.find(u => u.id === userId);
+            if (!user) return;
+            
+            if (user.role === 'superadmin' && userId !== currentUser.id) {
+                alert('Cannot remove other superadmins');
+                return;
+            }
+            
+            user.role = 'user';
+            saveDataToStorage();
+            
+            alert(`${user.name} is no longer an administrator`);
+            renderAdminList();
+        }
+
+        // Helper function to generate unique IDs
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).substring(2);
+        }
+
+        // Helper function to format dates
+        function formatDate(date) {
+            return date.toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        // Initialize the app
+        init();
+    </script>
+</body>
+</html>
